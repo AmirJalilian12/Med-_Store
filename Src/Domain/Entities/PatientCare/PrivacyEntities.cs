@@ -45,7 +45,11 @@ public enum RecordAccessAction
     Download = 2,
     Create = 3,
     Update = 4,
-    Export = 5
+    Export = 5,
+    LinkAccount = 6,
+    Share = 7,
+    StopSharing = 8,
+    IssueAccountInvitation = 9
 }
 
 // Store as append-only in persistence; never include clinical text in audit events.

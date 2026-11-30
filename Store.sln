@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure", "Src\Infra
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Domain", "Src\Domain\Domain.csproj", "{A8923288-ABF9-421E-8792-325EA565C3C0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Clinical.Tests", "Test\Clinical.Tests\Clinical.Tests.csproj", "{3E1C0034-ED94-4F57-AC3A-2935F11B2222}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -37,6 +39,10 @@ Global
 		{A8923288-ABF9-421E-8792-325EA565C3C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A8923288-ABF9-421E-8792-325EA565C3C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A8923288-ABF9-421E-8792-325EA565C3C0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3E1C0034-ED94-4F57-AC3A-2935F11B2222}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3E1C0034-ED94-4F57-AC3A-2935F11B2222}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3E1C0034-ED94-4F57-AC3A-2935F11B2222}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3E1C0034-ED94-4F57-AC3A-2935F11B2222}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -46,6 +52,7 @@ Global
 		{DD830304-0F96-4D1C-9BC6-F384161F4272} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 		{75063CCE-E362-45FF-9F0A-7A2232F869BD} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 		{A8923288-ABF9-421E-8792-325EA565C3C0} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{3E1C0034-ED94-4F57-AC3A-2935F11B2222} = {78AB0CB9-3CD6-4105-A1C7-5F42CB4121B8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {26711BC9-7BB4-453B-9C1E-CF326BC0CDBA}

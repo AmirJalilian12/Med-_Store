@@ -21,21 +21,22 @@ namespace Web.Middleware
             {
                 await _next(context);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!context.Response.HasStarted)
             {
                 var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-                var result = HandleServerError(context,exception,options);
-                result = HandleResult(context,exception,result,options);
+                var result = HandleResult(context, exception, HandleServerError(context, options), options);
+                if (context.Response.StatusCode == (int)HttpStatusCode.InternalServerError)
+                    _logger.CreateLogger<ExceptionHandlerMiddleware>().LogError(
+                        "Unhandled {ExceptionType} (request {TraceId}).", exception.GetType().Name, context.TraceIdentifier);
                 await context.Response.WriteAsync(result);
             }
         }
-        private static string HandleServerError(HttpContext context , Exception exception , JsonSerializerOptions options)
+        private static string HandleServerError(HttpContext context, JsonSerializerOptions options)
         {
             context.Response.ContentType = "application/json";
             context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-            var result = JsonSerializer.Serialize(new ApiExceptionsReturn(500, exception.Message), options);
-            return result;
+            return JsonSerializer.Serialize(new ApiExceptionsReturn(500, "خطای داخلی سرور."), options);
         }
         private static string HandleResult(HttpContext context , Exception exception , string result , JsonSerializerOptions options)
         {

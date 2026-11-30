@@ -14,7 +14,7 @@ namespace Application.Wrappers
         public int PageSize
         {
             get => _PageSize;
-            set => _PageSize = value > _MaxPageSize ? _MaxPageSize : value  ;
+            set => _PageSize = Math.Clamp(value, 1, _MaxPageSize);
         }
         public int PageIndex
         {

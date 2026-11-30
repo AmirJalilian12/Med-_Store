@@ -9,15 +9,33 @@ public sealed class Patient : BaseAuditableEntity
     public DateOnly? DateOfBirth { get; set; }
     public string? PhoneNumber { get; set; }
     public string? AccountId { get; private set; }
+    public string? AccountLinkHash { get; private set; }
+    public string? AccountLinkSubject { get; private set; }
+    public DateTimeOffset? AccountLinkExpiresAt { get; private set; }
+
+    public void SetAccountLinkInvitation(string subject, string hash, DateTimeOffset expiresAt)
+    {
+        if (AccountId is not null) throw new InvalidOperationException("This patient is already linked.");
+        if (!ClinicalAccountId.IsValid(subject)) throw new ArgumentException("Invalid account subject.", nameof(subject));
+        if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigit)) throw new ArgumentException("Invalid invitation hash.", nameof(hash));
+
+        AccountLinkHash = hash;
+        AccountLinkSubject = subject;
+        AccountLinkExpiresAt = expiresAt;
+    }
 
     // Call only after the application verifies the account holder's identity.
     public void LinkVerifiedAccount(string accountId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(accountId);
+        if (!ClinicalAccountId.IsValid(accountId))
+            throw new ArgumentException("Invalid account subject.", nameof(accountId));
         if (AccountId is not null && !string.Equals(AccountId, accountId, StringComparison.Ordinal))
             throw new InvalidOperationException("This patient is already linked to a different account.");
 
         AccountId = accountId;
+        AccountLinkHash = null;
+        AccountLinkSubject = null;
+        AccountLinkExpiresAt = null;
     }
 }
 
@@ -26,6 +44,17 @@ public sealed class Clinician : BaseAuditableEntity
     public required string DisplayName { get; set; }
     public string? ProfessionalRegistrationNumber { get; set; }
     public string? Specialty { get; set; }
+    public string? AccountId { get; private set; }
+
+    public void LinkVerifiedAccount(string accountId)
+    {
+        if (!ClinicalAccountId.IsValid(accountId))
+            throw new ArgumentException("Invalid account subject.", nameof(accountId));
+        if (AccountId is not null && !string.Equals(AccountId, accountId, StringComparison.Ordinal))
+            throw new InvalidOperationException("This clinician is already linked to a different account.");
+
+        AccountId = accountId;
+    }
 }
 
 public sealed class MedicalRecord : BaseAuditableEntity

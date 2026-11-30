@@ -3,6 +3,7 @@ using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.SeedData;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Web.Common;
 
 namespace Web
 {
@@ -15,6 +16,7 @@ namespace Web
             builder.Services.AddSwaggerGen();
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddDistributedMemoryCache();
+            builder.AddClinicalAuthorization();
             return builder.Services;
         }
         private static void ApiBehaviorOptions(WebApplicationBuilder builder)
@@ -33,20 +35,21 @@ namespace Web
         }
         public static async Task AddWebAppService(this WebApplication app)
         {
-            var scope = app.Services.CreateScope();
-            var services = scope.ServiceProvider;
-            var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
-            var context = services.GetRequiredService<ApplicationDbContext>();
-            //auto migrations
-            try
+            if (app.Configuration.GetValue("Database:InitializeOnStartup", true))
             {
-                await context.Database.MigrateAsync();
-                await GenerateFakeData.SeedDataAsync(context, loggerFactory);
-            }
-            catch (Exception e)
-            {
-                var logger = loggerFactory.CreateLogger<Program>();
-                logger.LogError(e, "error exception for migration");
+                await using var scope = app.Services.CreateAsyncScope();
+                var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
+                var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                try
+                {
+                    await context.Database.MigrateAsync();
+                    await GenerateFakeData.SeedDataAsync(context, loggerFactory);
+                }
+                catch (Exception e)
+                {
+                    var logger = loggerFactory.CreateLogger<Program>();
+                    logger.LogError(e, "error exception for migration");
+                }
             }
 
             if (app.Environment.IsDevelopment())
