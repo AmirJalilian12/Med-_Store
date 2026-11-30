@@ -16,8 +16,14 @@ internal static class ClinicalAuthorization
     {
         var authority = builder.Configuration["ClinicalAuth:Authority"]?.Trim();
         var audience = builder.Configuration["ClinicalAuth:Audience"]?.Trim();
-        var disabled = string.IsNullOrEmpty(authority) && string.IsNullOrEmpty(audience);
-        if (!disabled && (string.IsNullOrEmpty(audience) || !Uri.TryCreate(authority, UriKind.Absolute, out var uri)
+        var localEnabled = builder.Configuration.GetValue<bool>("ClinicalAuth:LocalEnabled");
+        if (localEnabled && (!string.IsNullOrEmpty(authority) || !string.IsNullOrEmpty(audience)))
+            throw new InvalidOperationException("Choose local JWT or external OIDC, not both.");
+        var local = localEnabled ? new LocalClinicalJwt(builder.Configuration["ClinicalAuth:SigningKey"]) : null;
+        if (local is not null) builder.Services.AddSingleton(local);
+        var hasExternal = !string.IsNullOrEmpty(authority) || !string.IsNullOrEmpty(audience);
+        var disabled = local is null && !hasExternal;
+        if (hasExternal && (string.IsNullOrEmpty(audience) || !Uri.TryCreate(authority, UriKind.Absolute, out var uri)
             || uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0 || uri.Query.Length > 0 || uri.Fragment.Length > 0))
             throw new InvalidOperationException("ClinicalAuth needs an HTTPS Authority and an Audience.");
 
@@ -40,6 +46,13 @@ internal static class ClinicalAuthorization
                 NameClaimType = "sub",
                 RoleClaimType = "role"
             };
+            if (local is not null)
+            {
+                options.TokenValidationParameters.ValidIssuer = LocalClinicalJwt.Issuer;
+                options.TokenValidationParameters.ValidAudience = LocalClinicalJwt.Audience;
+                options.TokenValidationParameters.IssuerSigningKey = local.Key;
+                options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
+            }
             options.Events = new JwtBearerEvents
             {
                 OnMessageReceived = context =>

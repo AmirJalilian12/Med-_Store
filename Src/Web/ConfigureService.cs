@@ -17,6 +17,7 @@ namespace Web
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddDistributedMemoryCache();
             builder.AddClinicalAuthorization();
+            builder.Services.AddLocalClinicIdentity();
             return builder.Services;
         }
         private static void ApiBehaviorOptions(WebApplicationBuilder builder)
@@ -58,6 +59,7 @@ namespace Web
             }
             app.UseStaticFiles();
             app.UseRouting();
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
 
