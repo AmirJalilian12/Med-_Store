@@ -42,7 +42,8 @@ internal static class ClinicalAuthorization
                 ValidateLifetime = true,
                 RequireSignedTokens = true,
                 RequireExpirationTime = true,
-                ClockSkew = TimeSpan.FromMinutes(1),
+                // Use the advertised expiry for locally issued JWTs; keep external OIDC tolerance.
+                ClockSkew = local is null ? TimeSpan.FromMinutes(1) : TimeSpan.Zero,
                 NameClaimType = "sub",
                 RoleClaimType = "role"
             };

@@ -36,7 +36,7 @@ namespace Web
         }
         public static async Task AddWebAppService(this WebApplication app)
         {
-            if (app.Configuration.GetValue("Database:InitializeOnStartup", true))
+            if (app.Configuration.GetValue<bool>("Database:InitializeOnStartup"))
             {
                 await using var scope = app.Services.CreateAsyncScope();
                 var loggerFactory = app.Services.GetRequiredService<ILoggerFactory>();

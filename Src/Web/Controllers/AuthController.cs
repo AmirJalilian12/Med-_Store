@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,13 +13,24 @@ namespace Web.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AuthController : ControllerBase
 {
-    public sealed record LoginBody([Required, StringLength(32)] string Mobile, [Required, StringLength(128)] string Password);
+    public sealed record LoginBody(
+        [property: JsonPropertyName("mobile")] [Required, StringLength(32)] string Mobile,
+        [property: JsonPropertyName("password")] [Required, StringLength(128)] string Password);
+
+    public sealed record LoginResponse(
+        [property: JsonPropertyName("accessToken")] string AccessToken,
+        [property: JsonPropertyName("tokenType")] string TokenType,
+        [property: JsonPropertyName("expiresIn")] int ExpiresIn);
 
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(LocalClinicIdentity.LoginLimit)]
     [RequestSizeLimit(4096)]
-    public async Task<IActionResult> Login(LoginBody body, [FromServices] UserManager<IdentityUser> users,
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<LoginResponse>> Login(LoginBody body, [FromServices] UserManager<IdentityUser> users,
         [FromServices] SignInManager<IdentityUser> signIn)
     {
         var services = HttpContext.RequestServices;
@@ -34,6 +46,6 @@ public sealed class AuthController : ControllerBase
             return Unauthorized();
 
         var roles = await users.GetRolesAsync(user);
-        return Ok(new { accessToken = jwt.Issue(user.Id, roles), tokenType = "Bearer", expiresIn = jwt.ExpiresIn });
+        return Ok(new LoginResponse(jwt.Issue(user.Id, roles), "Bearer", jwt.ExpiresIn));
     }
 }

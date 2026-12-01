@@ -4,12 +4,15 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Infrastructure.Persistence.Context;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 using Xunit;
 
 public sealed class ClinicLoginTests
@@ -37,15 +40,25 @@ public sealed class ClinicLoginTests
 
         var route = "/api/Clinic/reference/conditions";
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync(route, new { name = "Test" })).StatusCode);
+        using var invalidBody = await client.PostAsJsonAsync("/api/auth/login", new { mobile = "09120000001" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidBody.StatusCode);
         using var invalid = await Login(client, "09120000001", "wrong");
         Assert.Equal(HttpStatusCode.Unauthorized, invalid.StatusCode);
         using var login = await Login(client, "۰۹۱۲۰۰۰۰۰۰۱", password);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         Assert.True(login.Headers.CacheControl?.NoStore);
+        Assert.False(login.Headers.Contains("Set-Cookie"));
+        using var json = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
+        Assert.Equal(new[] { "accessToken", "expiresIn", "tokenType" },
+            json.RootElement.EnumerateObject().Select(p => p.Name).OrderBy(name => name, StringComparer.Ordinal));
         var adminToken = Assert.IsType<Token>(await login.Content.ReadFromJsonAsync<Token>());
         Assert.Equal(900, adminToken.ExpiresIn);
         Assert.Equal("Bearer", adminToken.TokenType);
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(adminToken.AccessToken);
+        Assert.Equal(TimeSpan.FromSeconds(adminToken.ExpiresIn), jwt.ValidTo - jwt.ValidFrom);
+        var bearer = app.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+        Assert.True(bearer.TokenValidationParameters.ValidateLifetime);
+        Assert.Equal(TimeSpan.Zero, bearer.TokenValidationParameters.ClockSkew);
         Assert.Equal(adminId, jwt.Subject);
         Assert.Contains(jwt.Claims, c => c.Type == "role" && c.Value == "clinic_admin");
         Assert.DoesNotContain(jwt.Claims, c => c.Value.Contains("989120000001"));
